@@ -1,0 +1,97 @@
+#include "SparseMatrix.h"
+
+bool SparseMatrix::isValidPosition(int row, int col) const
+{
+    return row >= 0 && row < rows && col >= 0 && col < cols;
+}
+
+Node* SparseMatrix::getRowHead(int row) const
+{
+    if (row < 0 || row >= rows) return nullptr;
+    return rowLists[row].getHead();
+}
+
+Node* SparseMatrix::getColHead(int col) const
+{
+    if (col < 0 || col >= cols) return nullptr;
+    return colLists[col].getHead();
+}
+
+Node* SparseMatrix::findNode(int row, int col) const
+{
+    if (!isValidPosition(row, col)) return nullptr;
+    return rowLists[row].find(col);
+}
+
+bool SparseMatrix::insertElement(int row, int col, int value)
+{
+    if (!isValidPosition(row, col)) return false;
+
+    if (value == 0) {
+        deleteElement(row, col);
+        return true;
+    }
+
+    Node* existing = findNode(row, col);
+    if (existing) {
+        existing->value = value;
+        return true;
+    }
+
+    Node* n = new Node;
+    n->row = row;  n->col = col;  n->value = value;
+    n->nextInRow = nullptr;
+    n->nextInCol = nullptr;
+
+    rowLists[row].insert(n);
+    colLists[col].insert(n);
+    count++;
+    return true;
+}
+
+bool SparseMatrix::updateElement(int row, int col, int value)
+{
+    Node* n = findNode(row, col);
+    if (!n) return false;
+    if (value == 0) return deleteElement(row, col);
+    n->value = value;
+    return true;
+}
+
+bool SparseMatrix::deleteElement(int row, int col)
+{
+    Node* n = findNode(row, col);
+    if (!n) return false;
+
+    rowLists[row].remove(n);
+    colLists[col].remove(n);
+    delete n;
+    count--;
+    return true;
+}
+
+int SparseMatrix::getElement(int row, int col) const
+{
+    Node* n = findNode(row, col);
+    return n ? n->value : 0;
+}
+
+bool SparseMatrix::searchValue(int value, int& row, int& col) const
+{
+    if (value != 0) {
+        for (int i = 0; i < rows; ++i)
+            for (Node* n = rowLists[i].getHead(); n; n = n->nextInRow)
+                if (n->value == value) { row = n->row; col = n->col; return true; }
+        return false;
+    }
+
+    for (int i = 0; i < rows; ++i) {
+        int expected = 0;
+        for (Node* n = rowLists[i].getHead(); n; n = n->nextInRow) {
+            if (n->col > expected) { row = i; col = expected; return true; }
+            expected = n->col + 1;
+        }
+        if (expected < cols) { row = i; col = expected; return true; }
+    }
+    return false;
+}
